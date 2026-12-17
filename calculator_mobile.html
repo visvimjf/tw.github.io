@@ -70,10 +70,15 @@ function couponReasons(b,p,a,ba){
  function compare(alt){
   if(!alt)return '達領券門檻，但無足額後續商品可折抵。';
   const diff=alt.sum-b.sum;
-  if(diff>0)return '經比較，搭配其他優惠更划算，可少刷 '+money(diff)+'。';
-  if(diff===0&&alt.points>b.points)return '經比較，搭配其他優惠可多保留 '+(alt.points-b.points).toLocaleString('zh-TW')+' 點。';
-  if(diff===0)return alt.rows.length>b.rows.length?'經比較，其他優惠折抵效果相同，且結帳次數較少。':'經比較，其他優惠折抵效果相同。';
-  return '依目前金額分配採用其他優惠。';
+  const names=[['c','滿五千贈五百'],['b','滿一萬五／三萬贈券'],['r','滿六千送六百']];
+  const better=names.filter(([k])=>sumKey(b,k)>sumKey(alt,k)).map(([,name])=>name);
+  const applied=names.filter(([k])=>sumKey(b,k)>0).map(([,name])=>name);
+  const choice=(better.length?better:applied).join('、') || (b.points>0?'會員點數':'目前結帳方式');
+  const wording='經比較，採用'+choice;
+  if(diff>0)return (better.some(name=>name!=='滿五千贈五百')?'經比較，將消費金額集中於'+better.filter(name=>name!=='滿五千贈五百').join('、')+'優惠'+(better.includes('滿五千贈五百')?'，搭配滿五千贈五百':''):wording)+'更划算，可少刷 '+money(diff)+'。';
+  if(diff===0&&alt.points>b.points)return wording+'可多保留 '+(alt.points-b.points).toLocaleString('zh-TW')+' 點。';
+  if(diff===0)return alt.rows.length>b.rows.length?wording+'折抵效果相同，且結帳次數較少。':wording+'折抵效果相同。';
+  return '依目前金額分配採用'+choice+'。';
  }
  const c=sumKey(b,'c'),bonus=sumKey(b,'b');
  out.push('滿五千贈五百｜'+(c?'有使用：達門檻，折抵 $500。':!a?'未使用：已標記為已使用。':t<5000?'未使用：未達用券門檻。':'未使用：'+compare(optimize(t,p,a,ba,false,true))));
